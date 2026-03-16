@@ -256,8 +256,9 @@
 
 <?php
 try {
+
     $host = '127.0.0.1';
-    $db = 'test';
+    $db = 'users';
     $user = 'root';
     $pass = '';
     $charset = 'utf8';
@@ -268,29 +269,55 @@ try {
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
-    // Получение объекта PDO
-    $pdo = new PDO($dsn, $user, $pass, $opt);
-    var_dump($pdo);
-    echo "<br/>";
 
-    // Получение данных из таблицы student по полю name
-    $stmt = $pdo->query('SELECT * FROM student');
-    var_dump($stmt);
-    echo "<br/>";
-    while ($row = $stmt->fetch())
-    {
-        echo $row['name']." ".$row['ote']." ".$row['stepen']." ".$row['dr_st'];
-        echo "<br/>";
-        //printf("%d", $row['stepen']);
+
+    $pdo = new PDO($dsn, $user, $pass, $opt);
+
+
+    // DELETE:
+    $deleteId = 3;
+    $deleteStmt = $pdo->prepare('DELETE FROM users WHERE id = :id');
+    $deleteStmt->execute([':id' => $deleteId]);
+    echo "Пользователь с ID $deleteId удален.<br/>";
+
+
+    // UPDATE:
+    $updateId = 2;
+    $newEmail = 'newemail@com';
+    $newLastLogin = date('Y-m-d H:i:s');
+
+    $updateStmt = $pdo->prepare('UPDATE users SET email = :email, last_login_date = :last_login WHERE id = :id');
+    $updateStmt->execute([
+        ':email' => $newEmail,
+        ':last_login' => $newLastLogin,
+        ':id' => $updateId
+    ]);
+    echo "Пользователь с ID $updateId изменены.<br/>";
+
+
+    $stmt = $pdo->query('SELECT * FROM users');
+    $users = $stmt->fetchAll();
+
+    echo "<h3>Пользователи:</h3>";
+    foreach ($users as $user) {
+        echo "ID: " . $user['id'] . ", Username: " . $user['username'] .
+            ", Email: " . $user['email'] . ", Last Login: " . $user['last_login_date'] . "<br/>";
     }
 
+
+       //  копирования данных из таблицы users в users2
+    $sql = "INSERT INTO users2 (id, username, email, last_login_date)
+            SELECT id, username, email, last_login_date FROM users";
+
+    $pdo->exec($sql);
+
+    echo "Данные скопированы из 'users' в 'users2'.<br/>";
 } catch (PDOException $e) {
-    die('Подключение не удалось: ' . $e->getMessage());
+    die('Ошибка: ' . $e->getMessage());
+
+} catch (PDOException $e) {
+    die('Ошибка подключения: ' . $e->getMessage());
 }
 ?>
-
-
-
-
 
 
